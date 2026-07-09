@@ -1,0 +1,413 @@
+# apis.yaml
+# Machine-readable catalog of Age of Empires II: Definitive Edition data APIs & tools.
+# Consume this file programmatically; it is the canonical index for this repo.
+# All non-official entries are UNOFFICIAL, undocumented, reverse-engineered community
+# APIs that can change or break without notice. See the "disclaimer" field below.
+
+version: "1.0.0"
+updated: "2026-07-10"
+disclaimer: >-
+  UNOFFICIAL CATALOG. Except for entries with category "official", every API and tool
+  listed here is an undocumented, reverse-engineered community interface (in most cases
+  the AoE2:DE game client's own online backend). There is no vendor support, no
+  developer program, and no stability guarantee: hosts, paths, params, and response
+  shapes can change or break without notice. Be a good citizen: send an identifying
+  custom User-Agent (never spoof the game or a browser), stay at single-digit
+  requests/second, cache aggressively, back off exponentially on 429/5xx, and
+  ingest-once-serve-from-your-own-store (never proxy end-user traffic straight to a
+  backend). Verified live 2026-07-10 where noted.
+
+apis:
+  - id: worldsedge_relic_link
+    name: "World's Edge / Relic Link community backend"
+    category: core_backend
+    layer: 1
+    base_url: "https://aoe-api.worldsedgelink.com/community"
+    example_endpoint: "https://aoe-api.worldsedgelink.com/community/leaderboard/getAvailableLeaderboards?title=age2"
+    auth: none
+    status: live
+    freshness: "seconds-after-match"
+    docs_url: "https://wiki.librematch.org/"
+    repo_url: null
+    rate_limit: "~50 req/s documented ceiling (LibreMatch); community norm is single-digit req/s + cache"
+    notes: >-
+      THE source. This is the AoE2:DE game client's own online backend and the origin of
+      nearly all Layer-1 data (players, civs, maps, ratings, win/loss, leaderboards,
+      lobbies). Path is always /community/leaderboard/<endpoint> (plus
+      /community/advertisement/... for lobbies). Required param on essentially every
+      call: title=age2 (age1, ror, age3, age4 select other titles). Use exactly ONE
+      identifier type per request: profile_ids=[6174996] (Relic integer ids) OR
+      profile_names=["/steam/76561198029454731"] (SteamID64 wrapped as /steam/<id64>) OR
+      aliases=["Hera"] (exact, case-sensitive in-game name); mixing them is undefined
+      behavior. URL-encode brackets/quotes for strict clients (%5B %5D %22).
+      Read endpoints under /community/leaderboard/: getAvailableLeaderboards (enumerate
+      ladders + matchtype/statgroup/civ/map mappings); getLeaderBoard2 (ranked rows;
+      params leaderboard_id, sortBy [1=elo, 0=wins], start, count [<=~200],
+      leaderboardRegion_id); getPersonalStat (a player's stats across every ladder;
+      accepts profile_ids OR profile_names OR aliases, cap ~10 ids/call); also the
+      identity-resolution path since there is no dedicated lookup endpoint; read
+      profile_id out of the returned profiles[] array); getRecentMatchHistory (recent
+      COMPLETED matches for player[s]; optional matchtype_id);
+      getRecentMatchHistoryByProfileId (single profile_id); getMatchHistory (larger /
+      paginated window). NOTE: getRecentMatchHistory returns only COMPLETED matches
+      (completiontime present => finished); there is no live-spectate / current-match
+      endpoint. Timestamps startgametime/completiontime are Unix epoch seconds.
+      Migration proof: the legacy host aoe-api.reliclink.com still responds and now
+      serves a TLS cert issued for *.worldsedgelink.com. Newest client builds use
+      pb-live-release{N}-api.worldsedgelink.com (N increments ~per release, ~April 2025+).
+
+  - id: worldsedge_reliclink_legacy
+    name: "Relic Link legacy host (reliclink.com)"
+    category: core_backend
+    layer: 1
+    base_url: "https://aoe-api.reliclink.com/community"
+    example_endpoint: "https://aoe-api.reliclink.com/community/leaderboard/getAvailableLeaderboards?title=age2"
+    auth: none
+    status: live
+    freshness: "seconds-after-match"
+    docs_url: "https://github.com/luskaner/ageLANServer"
+    repo_url: null
+    rate_limit: "same as worldsedge_relic_link; single-digit req/s + cache"
+    notes: >-
+      Legacy alias of the core backend. Still responds and returns identical data, but
+      its TLS certificate is now issued for *.worldsedgelink.com — direct proof of the
+      Relic -> World's Edge migration. Use worldsedge_relic_link as primary; keep this
+      only as a documented fallback. Same paths, params, and auth (none).
+
+  - id: findadvertisements
+    name: "findAdvertisements (live open lobbies)"
+    category: live
+    layer: 1
+    base_url: "https://aoe-api.worldsedgelink.com/community/advertisement"
+    example_endpoint: "https://aoe-api.worldsedgelink.com/community/advertisement/findAdvertisements?title=age2"
+    auth: none
+    status: live
+    freshness: "seconds (lobby-forming)"
+    docs_url: "https://wiki.librematch.org/"
+    repo_url: null
+    rate_limit: "single-digit req/s + cache; poll politely"
+    notes: >-
+      The closest thing to a real "live" feed on the core backend: enumerates open /
+      forming multiplayer lobbies (games not yet started). This is the lobby endpoint of
+      worldsedge_relic_link. It does NOT show in-progress matches — those are inferred by
+      polling recent-match-history and detecting a just-started game. No push stream
+      exists anywhere in this ecosystem.
+
+  - id: aoe2insights_lobbies
+    name: "aoe2insights lobbies API"
+    category: live
+    layer: 1
+    base_url: "https://www.aoe2insights.com/lobbies/api/"
+    example_endpoint: "https://www.aoe2insights.com/lobbies/api/"
+    auth: none
+    status: live
+    freshness: "near-real-time (proxy of findAdvertisements)"
+    docs_url: "https://www.aoe2insights.com/"
+    repo_url: "https://github.com/AoEInsights"
+    rate_limit: "undocumented; behind Cloudflare bot protection — do not scrape"
+    notes: >-
+      Unofficial fan site aoe2insights.com exposes a /lobbies/api that proxies the core
+      backend's findAdvertisements and enriches each lobby with stored ELO. Handy to look
+      at, but the site sits behind Cloudflare bot protection and offers NO public/stable
+      API contract — build on the upstream backend (findAdvertisements), not on this.
+      For reference only: aoe2insights fetches per-player stats on demand via an "Update
+      this profile" button (long-tail profiles go stale until refreshed) and parses
+      replays with mgz-fast.
+
+  - id: aoestats
+    name: "aoestats.io Parquet dumps"
+    category: aggregator
+    layer: 1
+    base_url: "https://aoestats.io/api"
+    example_endpoint: "https://aoestats.io/api/db_dumps"
+    auth: none
+    status: live
+    freshness: "weekly"
+    docs_url: "https://aoestats.io/api-info/"
+    repo_url: null
+    rate_limit: "download static Parquet files; no polling needed"
+    notes: >-
+      Best bulk-analytics source. GET /api/db_dumps lists weekly database dumps; each week
+      ships matches.parquet + players.parquet (~236k matches/week, released Sundays). Some
+      rows are replay_enhanced (age-up timings, opening). Ideal for offline analysis; not a
+      live source.
+
+  - id: aoe2companion
+    name: "aoe2companion (denniske) cached Relic proxy"
+    category: aggregator
+    layer: 1
+    base_url: "https://data.aoe2companion.com/api"
+    example_endpoint: "https://data.aoe2companion.com/api/nightbot/rank?search=Hera&leaderboard_id=3"
+    auth: none
+    status: live
+    freshness: "~1-2h"
+    docs_url: "https://github.com/denniske/aoe2companion"
+    repo_url: "https://github.com/denniske/aoe2companion"
+    rate_limit: "be polite; it is itself a cached proxy"
+    notes: >-
+      Cached proxy over the core backend with roughly 1-2 hour lag. Public Nightbot
+      endpoints live under /api/nightbot/ (e.g. rank, match) and return chat-bot-friendly
+      text. Convenient when you want ready-made rank/match strings and can tolerate lag;
+      for fresh or raw data go to worldsedge_relic_link.
+
+  - id: aoe4world
+    name: "aoe4world API (AoE4 ONLY)"
+    category: aggregator
+    layer: 1
+    base_url: "https://aoe4world.com/api/v0"
+    example_endpoint: "https://aoe4world.com/api/v0/players/search?query=Beasty"
+    auth: none
+    status: live
+    freshness: "~minutes"
+    docs_url: "https://aoe4world.com/api"
+    repo_url: null
+    rate_limit: "custom UA required; use since=/updated_since=; no bulk scraping"
+    notes: >-
+      IMPORTANT: this is Age of Empires IV, NOT AoE2 — included only because its published
+      etiquette is the de-facto community template (incremental since= / updated_since=
+      pulls, an identifying custom User-Agent, and no bulk scraping). There is no aoe4world
+      equivalent for AoE2; for AoE2 use the World's Edge backend and aggregators above.
+
+  - id: aoe2net
+    name: "aoe2.net API (sunset)"
+    category: dead
+    layer: 1
+    base_url: null
+    example_endpoint: null
+    auth: "n/a"
+    status: dead
+    freshness: "n/a"
+    docs_url: "https://aoe2.net/"
+    repo_url: "https://github.com/sixP-NaraKa/aoe2net-api-wrapper"
+    rate_limit: "n/a"
+    notes: >-
+      DEAD / sunset. The formerly-popular aoe2.net API no longer works. Old wrappers
+      (fsoubelet/AoE2NetAPIWrapper, sixP-NaraKa/aoe2net-api-wrapper) are historical only.
+      Listed so integrators know to migrate off it — replace with worldsedge_relic_link
+      and/or aoestats.
+
+  - id: stats_ageofempires
+    name: "stats.ageofempires.com GetGlobalStats (official)"
+    category: official
+    layer: 1
+    base_url: "https://stats.ageofempires.com/api"
+    example_endpoint: "https://stats.ageofempires.com/api/AgeII/GetGlobalStats"
+    auth: none
+    status: live
+    freshness: "aggregate / periodic"
+    docs_url: "https://www.ageofempires.com/stats/ageiide/"
+    repo_url: null
+    rate_limit: "undocumented; treat as public aggregate endpoint, do not hammer"
+    notes: >-
+      One cited official-host endpoint, returning global aggregate statistics. It is NOT a
+      general-purpose developer API — the actual leaderboard rows still come from the same
+      World's Edge backend (worldsedge_relic_link). No official public API or developer
+      program exists as of 2026.
+
+  - id: ageofempires_stats_ui
+    name: "Official Age of Empires II leaderboard UI"
+    category: official
+    layer: 1
+    base_url: "https://www.ageofempires.com/stats/ageiide/"
+    example_endpoint: "https://www.ageofempires.com/stats/ageiide/"
+    auth: none
+    status: live
+    freshness: "seconds-after-match (mirrors backend)"
+    docs_url: "https://www.ageofempires.com/stats/ageiide/"
+    repo_url: null
+    rate_limit: "n/a (human UI)"
+    notes: >-
+      The official human-facing leaderboard website. It is a UI, not an API — it renders
+      data from the same World's Edge backend. Use it as the authoritative visual
+      reference for what the numbers should look like; do not scrape it, query the backend
+      directly instead.
+
+  - id: aoc_mgz
+    name: "aoc-mgz (happyleavesaoc) replay parser"
+    category: replay_parser
+    layer: 2
+    base_url: null
+    example_endpoint: null
+    auth: "n/a"
+    status: live
+    freshness: "post-hoc (after game ends)"
+    docs_url: "https://github.com/happyleavesaoc/aoc-mgz"
+    repo_url: "https://github.com/happyleavesaoc/aoc-mgz"
+    rate_limit: "n/a (local library)"
+    notes: >-
+      Canonical Python (MIT) parser for recorded games (.mgl/.mgx/.mgz and modern
+      .aoe2record). Offers fast vs full parsers and summary vs model outputs. A rec stores
+      INITIAL state + the COMMAND STREAM (not tick-by-tick state), so resource/unit curves
+      must be reconstructed by simulating commands. Layer-2 detail only (build orders,
+      unit production, age-up timings, chat, APM); post-hoc, never live.
+
+  - id: aoe2rec
+    name: "aoe2rec (aoe2ct) replay parser"
+    category: replay_parser
+    layer: 2
+    base_url: null
+    example_endpoint: null
+    auth: "n/a"
+    status: live
+    freshness: "post-hoc (after game ends)"
+    docs_url: "https://github.com/aoe2ct/aoe2rec"
+    repo_url: "https://github.com/aoe2ct/aoe2rec"
+    rate_limit: "n/a (local library)"
+    notes: >-
+      Modern, DE-only recorded-game parser in Rust with Python bindings (MIT). Very active;
+      a good current alternative to aoc-mgz when you only need .aoe2record support and want
+      speed.
+
+  - id: mgz_fast
+    name: "mgz-fast (AoEInsights) header+body parser"
+    category: replay_parser
+    layer: 2
+    base_url: null
+    example_endpoint: null
+    auth: "n/a"
+    status: live
+    freshness: "post-hoc (after game ends)"
+    docs_url: "https://github.com/AoEInsights"
+    repo_url: "https://github.com/AoEInsights"
+    rate_limit: "n/a (local library)"
+    notes: >-
+      aoe2insights's stripped fork of mgz for fast header+body parsing. Use when you need
+      quick extraction of headline metadata (players/civs/map/openings) at scale rather
+      than a full command-stream model.
+
+  - id: captureage
+    name: "CaptureAge (engine-replay live stats)"
+    category: live
+    layer: 2
+    base_url: null
+    example_endpoint: null
+    auth: "n/a"
+    status: live
+    freshness: "near-real-time (via engine replay)"
+    docs_url: "https://captureage.com/"
+    repo_url: null
+    rate_limit: "n/a (desktop client)"
+    notes: >-
+      Windows client that replays a growing .aoe2record THROUGH the running game engine to
+      surface TRUE live stats (resources, units, production) — the only way to get accurate
+      real-time Layer-2 data, since a rec is just commands and must be simulated. Endorsed
+      by World's Edge; this is how "live" tournament stats are produced. Not an HTTP API.
+
+  - id: spectator_dashboard
+    name: "Spectator Dashboard (Siege Engineers)"
+    category: live
+    layer: 2
+    base_url: "https://www.aoe2recs.com/"
+    example_endpoint: "https://www.aoe2recs.com/"
+    auth: none
+    status: live
+    freshness: "near-live (polls backend + parses recs)"
+    docs_url: "https://www.aoe2recs.com/"
+    repo_url: null
+    rate_limit: "n/a (hosted dashboard)"
+    notes: >-
+      Near-live top-game monitor by Siege Engineers: polls the core backend for who is
+      playing and parses spectated recorded games. Good reference implementation of the
+      poll-recent-history + parse-rec pattern for approximating "live" without a push feed.
+
+  - id: relic_link_ruby
+    name: "relic_link (ryantaylor) Ruby reference"
+    category: library
+    layer: 1
+    base_url: null
+    example_endpoint: null
+    auth: "n/a"
+    status: live
+    freshness: "n/a (client library)"
+    docs_url: "https://github.com/ryantaylor/relic_link"
+    repo_url: "https://github.com/ryantaylor/relic_link"
+    rate_limit: "n/a (client library)"
+    notes: >-
+      Ruby client with the cleanest documented method shapes for the Relic/World's Edge
+      surface. Currently targets CoH3, but the endpoint and parameter conventions map 1:1
+      to age2 (swap title). Best single reference for how the backend calls are structured.
+
+  - id: librematch
+    name: "LibreMatch (open API effort)"
+    category: library
+    layer: 1
+    base_url: null
+    example_endpoint: null
+    auth: "steam"
+    status: experimental
+    freshness: "n/a (in development)"
+    docs_url: "https://wiki.librematch.org/"
+    repo_url: "https://github.com/librematch"
+    rate_limit: "documents the ~50 req/s backend ceiling"
+    notes: >-
+      Community effort to build a stable, open API on top of the backend
+      (collector -> backend -> db -> steam_auth) and ships an OpenAPI spec. NOT yet
+      production-stable, but the best reverse-engineering reference available (endpoints,
+      params, rate-limit norms). Has its own Discord.
+
+  - id: agelanserver
+    name: "ageLANServer (luskaner) host-migration reference"
+    category: library
+    layer: 1
+    base_url: null
+    example_endpoint: null
+    auth: "n/a"
+    status: live
+    freshness: "n/a (reference / tool)"
+    docs_url: "https://github.com/luskaner/ageLANServer"
+    repo_url: "https://github.com/luskaner/ageLANServer"
+    rate_limit: "n/a"
+    notes: >-
+      Documents the reliclink.com -> worldsedgelink.com -> pb-live-release{N} host
+      migration and reimplements backend behavior for LAN play. Primary reference for
+      understanding hosts, paths, and how the client talks to its backend.
+
+  - id: simonsan_id_maps
+    name: "simonsan civ/map id maps (gist)"
+    category: library
+    layer: 1
+    base_url: null
+    example_endpoint: "https://gist.github.com/simonsan/a3ee0d14531c09184e093ac4675bac38"
+    auth: "n/a"
+    status: live
+    freshness: "n/a (static data)"
+    docs_url: "https://gist.github.com/simonsan/a3ee0d14531c09184e093ac4675bac38"
+    repo_url: "https://gist.github.com/simonsan/a3ee0d14531c09184e093ac4675bac38"
+    rate_limit: "n/a"
+    notes: >-
+      Static id-mapping data: civs_aoe2.json / maps_aoe2.json. Use to translate numeric
+      race_id (civ) and internal mapname strings from the backend into human-readable
+      names. Always cross-check against getAvailableLeaderboards, since World's Edge adds
+      civs and ids over time.
+
+# Rating-ladder ids (leaderboard_id). Community-stable, but ALWAYS verify against
+# getAvailableLeaderboards since World's Edge adds ids over time. NOTE: leaderboard_id
+# (which rating ladder) and matchtype_id (a given match's game type) are DISTINCT
+# namespaces — do not use one where the other is expected.
+leaderboard_ids:
+  0: "Unranked"
+  1: "1v1 Deathmatch"
+  2: "Team Deathmatch"
+  3: "1v1 Random Map"
+  4: "Team Random Map"
+  13: "1v1 Empire Wars"
+  14: "Team Empire Wars"
+  15: "1v1 Random Map (Controller)"
+
+# Legend for the "category" field on each api entry.
+categories:
+  core_backend: "The AoE2:DE game client's own online backend — the origin of Layer-1 data."
+  live: "Provides live or near-live state (open lobbies, or engine-replayed in-game stats)."
+  aggregator: "Third party that ingests the backend and re-serves it (cached proxy or bulk dumps)."
+  replay_parser: "Library/tool that parses recorded-game files for Layer-2 in-game detail."
+  library: "Client library, reverse-engineering reference, or id-mapping resource."
+  official: "First-party (World's Edge / ageofempires.com) surface — UI or aggregate stats."
+  dead: "Discontinued/sunset; listed so integrators migrate off it."
+
+# Two data layers referenced by the "layer" field:
+#   layer 1 = metadata (who/civ/map/rating/win-loss, leaderboards, lobbies) from the
+#             World's Edge HTTP API. Poll-based and lagged; NEVER a push stream.
+#   layer 2 = in-game detail (build orders, unit production, APM, chat, age-up timings)
+#             recovered by parsing recorded-game files (.aoe2record / older .mgz). Post-hoc.
+#   layer null = not a data source itself (human UI, id-map, host-migration reference, dead).
+# There is NO official real-time push feed anywhere in this ecosystem.

@@ -1,0 +1,63 @@
+# === OS / editor cruft ===
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+Thumbs.db
+Desktop.ini
+*.swp
+*.swo
+*~
+.idea/
+.vscode/
+*.code-workspace
+
+# === Secrets / local config ===
+.env
+.env.*
+!.env.example
+*.local
+
+# === Node / JavaScript (examples/node) ===
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+.npm/
+.pnp.*
+.yarn/
+dist/
+build/
+coverage/
+
+# === Python (examples/python) ===
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+.Python
+*.egg-info/
+.eggs/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+
+# === Fetched / generated data (never commit dumps or recordings) ===
+# aoestats.io weekly Parquet dumps and any local caches of backend responses.
+*.parquet
+*.parquet.*
+data/
+cache/
+tmp/
+*.log
+
+# Recorded-game files pulled in for parsing experiments (Layer 2).
+*.aoe2record
+*.mgz
+*.mgx
+*.mgl
