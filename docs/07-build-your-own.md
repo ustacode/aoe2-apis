@@ -228,7 +228,7 @@ CREATE TABLE match_players (
   match_id        INTEGER REFERENCES matches(match_id),
   profile_id      INTEGER REFERENCES players(profile_id),
   team_id         INTEGER,
-  race_id         INTEGER,                    -- civ id → 06-ids-reference
+  civilization_id INTEGER,                    -- civ id (0 is valid!) → 06-ids-reference
   result          INTEGER,                    -- 1 win, 0 loss (resulttype)
   old_rating      INTEGER,
   new_rating      INTEGER,
@@ -266,7 +266,7 @@ CREATE TABLE lobbies (
 
 Indexes worth adding: `matches(completion_time)`, `match_players(profile_id)`, `ratings_history(profile_id, leaderboard_id, observed_at)`, `lobbies(open, last_seen_at)`.
 
-Store `race_id`/`matchtype_id`/`map_type` as raw ids and resolve names at read time — the id→name maps evolve, and you don't want to re-ingest to fix a label.
+Store `civilization_id`/`matchtype_id`/`map_type` as raw ids and resolve names at read time — the id→name maps evolve, and you don't want to re-ingest to fix a label.
 
 ---
 

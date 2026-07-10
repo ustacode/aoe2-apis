@@ -2,7 +2,7 @@
 
 > ⚠️ **Unofficial / undocumented.** These are the community‑reverse‑engineered IDs used by the Age of Empires II: DE online backend (the "Relic Link" / World's Edge community API). Nothing here is documented or guaranteed by World's Edge/Microsoft. IDs can be **added, renumbered, or removed without notice** — always treat [`getAvailableLeaderboards`](#the-one-source-of-truth-getavailableleaderboards) as the ground truth.
 
-This is the lookup page people keep coming back to: what does `leaderboard_id=3` mean, how is that different from `matchtype_id`, what is `race_id`, what is `resulttype`, and how do you turn `"Kawasan.rms"` into "Hideout"? See also:
+This is the lookup page people keep coming back to: what does `leaderboard_id=3` mean, how is that different from `matchtype_id`, what is `civilization_id`, what is `resulttype`, and how do you turn `"Kawasan.rms"` into "Hideout"? See also:
 
 - [01 · The World's Edge / Relic Link backend](01-worldsedge-relic-link.md) — hosts, endpoints, params, auth (the API these IDs belong to).
 - [03 · Replays & in‑game data](03-replays-and-ingame-data.md) — the *other* place civ/map IDs show up (recorded‑game parsing).
@@ -83,21 +83,23 @@ Inside each match's per‑player result rows (`matchHistoryStats[].matchhistoryr
 | `1` | **Win** |
 | `0` | **Loss** |
 
-The nested `matchhistorymember` object on the same row carries the rating movement: `oldrating`, `newrating` (rating change = `newrating − oldrating`), plus `wins`, `losses`, `streak`, and `outcome`. See [01 · backend — response shapes](01-worldsedge-relic-link.md) for the full match object.
+Rating movement lives in the **sibling array** `matchHistoryStats[].matchhistorymember[]` — *not* nested on the result row. Join it on `profile_id` to get `oldrating`, `newrating` (rating change = `newrating − oldrating`), plus `wins`, `losses`, `streak`, and `outcome`. Verified live 2026‑07‑10: `resulttype === 1` ⟺ `newrating > oldrating`, and `streak` may legitimately be negative. See [01 · backend — response shapes](01-worldsedge-relic-link.md) for the full match object.
 
 ---
 
-## `race_id` — civilization IDs
+## `civilization_id` — civilization IDs
 
-Civilizations appear as an **integer `race_id`** in two places:
+> ⚠️ The field is **`civilization_id`**. It is **not** called `race_id` on `age2` (that name comes from Relic's other titles). And **`0` is a valid civilization** — decode it with nullish coalescing (`??`), never truthiness (`||`), or you will silently drop it.
 
-- `matchHistoryStats[].matchhistoryreportresults[].race_id` (the civ a player used in that match), and
-- the nested `matchhistorymember.race_id`.
+Civilizations appear as an **integer `civilization_id`** in two places, both direct children of the match:
+
+- `matchHistoryStats[].matchhistoryreportresults[].civilization_id` (the civ a player used in that match), and
+- `matchHistoryStats[].matchhistorymember[].civilization_id` (echoed on the sibling rating array).
 
 The backend does **not** hand you the civ *name* in the match payload — you map the integer yourself. Two ways to get the mapping:
 
 1. **Authoritative / current:** the civ list is embedded in [`getAvailableLeaderboards?title=age2`](#the-one-source-of-truth-getavailableleaderboards) (~61 civs as of 2026‑07‑10, and it grows with each DLC). This is the mapping that always matches the live backend.
-2. **Convenient / offline:** the community‑maintained JSON mapping in simonsan's gist — **[`civs_aoe2.json`](https://gist.github.com/simonsan/a3ee0d14531c09184e093ac4675bac38)** — is a ready‑to‑ship `race_id → name` table. Handy to vendor into a project, but it can lag new civ releases, so reconcile it against `getAvailableLeaderboards` periodically.
+2. **Convenient / offline:** the community‑maintained JSON mapping in simonsan's gist — **[`civs_aoe2.json`](https://gist.github.com/simonsan/a3ee0d14531c09184e093ac4675bac38)** — is a ready‑to‑ship civ‑id → name table (it predates the rename, so it may label the key `race_id`). Handy to vendor, but it can lag new civ releases; reconcile against `getAvailableLeaderboards` periodically.
 
 > Because civ IDs change (new civs get new IDs on release), prefer (1) as your source of truth and use (2) only as a cached convenience.
 
@@ -151,7 +153,7 @@ flowchart TD
     M --> MP["mapname (string, e.g. 'Kawasan.rms')"]
     M --> RR["matchhistoryreportresults[]<br/>(one row per player)"]
     RR --> RT["resulttype (1=win / 0=loss)"]
-    RR --> RC["race_id (civilization)"]
+    RR --> RC["civilization_id (civilization)"]
     RR --> MM["matchhistorymember<br/>oldrating / newrating / streak"]
 
     MT -.->|"decode via"| GAL["getAvailableLeaderboards?title=age2"]
@@ -164,7 +166,7 @@ flowchart TD
 - `matchtype_id` → game mode (decode via `getAvailableLeaderboards`; distinct from `leaderboard_id`).
 - `mapname` → map (string; decode via `getAvailableLeaderboards` or `maps_aoe2.json`).
 - `resulttype` → `1` win / `0` loss.
-- `race_id` → civilization (decode via `getAvailableLeaderboards` or `civs_aoe2.json`).
+- `civilization_id` → civilization (decode via `getAvailableLeaderboards` or `civs_aoe2.json`). Civ id `0` is valid.
 - `matchhistorymember.newrating − oldrating` → rating change for that match.
 
 ---

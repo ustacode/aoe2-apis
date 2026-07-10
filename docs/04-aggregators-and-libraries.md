@@ -215,7 +215,7 @@ The rules, paraphrased (apply these to the AoE2 backend too):
 
 ## simonsan gist — static civ / map ID maps
 
-- **What:** A gist of the **static ID → name lookups** (`civs_aoe2.json`, `maps_aoe2.json`) you need to make the numeric `race_id` / `mapname` fields in backend responses human-readable.
+- **What:** A gist of the **static ID → name lookups** (`civs_aoe2.json`, `maps_aoe2.json`) you need to make the numeric `civilization_id` / `mapname` fields in backend responses human-readable.
 - **Gist:** <https://gist.github.com/simonsan/a3ee0d14531c09184e093ac4675bac38>
 - **Note:** this is **data only**, not endpoint docs. It complements — but does not replace — enumerating IDs live via `getAvailableLeaderboards` (World's Edge adds civs/leaderboards over time, so live enumeration is authoritative).
 - 🔗 See the [IDs reference](06-ids-reference.md) for the consolidated leaderboard / civ / map / matchtype tables and how they fit together.

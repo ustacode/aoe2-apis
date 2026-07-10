@@ -32,7 +32,7 @@ If you just want the elevator pitch and the machine-readable list, start at the 
 | 03 | [Replays & in-game data](03-replays-and-ingame-data.md) | **Layer 2**: parsing recorded games (`.aoe2record` / `.mgz`) for build orders, APM, age-up timings, and chat. Parsers (aoc-mgz, aoe2rec, mgz-fast) and engine-replay "live" tools (CaptureAge). |
 | 04 | [Aggregators & libraries](04-aggregators-and-libraries.md) | Everything that sits *on top of* the backend: aoestats.io dumps, aoe2companion's cached proxy, the dead aoe2.net, and reverse-engineering references (relic_link, LibreMatch, ageLANServer). |
 | 05 | [Official & legal](05-official-and-legal.md) | What actually *is* official (the leaderboard UI, `stats.ageofempires.com`), the standing "please give us a public API" request, and how to stay a good citizen. |
-| 06 | [IDs & enums reference](06-ids-reference.md) | Lookup tables: `leaderboard_id` vs `matchtype_id`, `race_id` (civ) IDs, internal map names (`Kawasan.rms` → Hideout), `resulttype`, and why `getAvailableLeaderboards` is the source of truth. |
+| 06 | [IDs & enums reference](06-ids-reference.md) | Lookup tables: `leaderboard_id` vs `matchtype_id`, `civilization_id` (civ) IDs, internal map names (`Kawasan.rms` → Hideout), `resulttype`, and why `getAvailableLeaderboards` is the source of truth. |
 | 07 | [Build your own](07-build-your-own.md) | Reference architecture: ingest-once/serve-from-your-own-store, identity resolution, rate limits and etiquette, caching, and backoff. The "how to actually build on this without getting blocked" page. |
 
 ---

@@ -171,7 +171,7 @@ So the inference loop is:
 
 1. Poll each tracked player's recent matches on a cadence.
 2. Diff against the last-seen match `id` for that player.
-3. When a **new** match id appears (with a `completiontime`), the player was **playing until ~`completiontime`** — you now know a game happened, and its duration (`completiontime − startgametime`), civ, map, result, rating change, etc. See the full `getRecentMatchHistory` response shape (fields like `matchhistoryreportresults[]`, `resulttype`, `race_id`, `oldrating`/`newrating`) in [docs/01-worldsedge-relic-link.md](01-worldsedge-relic-link.md#9-getrecentmatchhistory-response-schema).
+3. When a **new** match id appears (with a `completiontime`), the player was **playing until ~`completiontime`** — you now know a game happened, and its duration (`completiontime − startgametime`), civ, map, result, rating change, etc. See the full `getRecentMatchHistory` response shape (fields like `matchhistoryreportresults[]`, `resulttype`, `civilization_id`, and the sibling `matchhistorymember[]` with `oldrating`/`newrating`) in [docs/01-worldsedge-relic-link.md](01-worldsedge-relic-link.md#9-getrecentmatchhistory-response-schema).
 4. If a player's newest match `id` has been stable and its `completiontime` is very recent, and typical game length hasn't elapsed since, you can *heuristically* flag "probably in a game now" — but understand this is a **guess**, not a fact from the API.
 
 This is post-hoc detection: you find out a game existed **after it ends**, then backfill. It is genuinely useful for "recently active" / "just finished a game" UX and for near-live leaderboards, but it is **not** live spectating.
