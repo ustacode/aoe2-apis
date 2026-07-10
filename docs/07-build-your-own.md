@@ -127,11 +127,13 @@ Key fields to extract per match (see [01](01-worldsedge-relic-link.md) for the f
 |---|---|---|
 | `matchHistoryStats[]` | `id`, `mapname`, `matchtype_id`, `maxplayers`, `description` | match identity + type (`mapname` e.g. `"Kawasan.rms"`) |
 | `matchHistoryStats[]` | `startgametime`, `completiontime` | epoch seconds; both set ⇒ finished |
-| `…matchhistoryreportresults[]` | `profile_id`, `resulttype` (1=win, 0=loss), `teamid`, `race_id` (civ) | per-player result |
-| `…matchhistorymember` | `oldrating`, `newrating`, `wins`, `losses`, `streak` | rating change = `newrating − oldrating` |
+| `matchHistoryStats[].matchhistoryreportresults[]` | `profile_id`, `resulttype` (1=win, 0=loss), `teamid`, `civilization_id` (civ) | per-player result |
+| `matchHistoryStats[].matchhistorymember[]` | `profile_id`, `oldrating`, `newrating`, `wins`, `losses`, `streak` | **sibling array** — join on `profile_id`; rating change = `newrating − oldrating` |
 | `profiles[]` | `profile_id`, `name` (`/steam/<id64>`), `alias`, `country`, `level` | recover SteamID64 from `name` |
 
-Map `race_id` → civ name and `mapname` → readable map via the id tables in [06 · IDs reference](06-ids-reference.md).
+> ⚠️ Two gotchas that will silently give you `null`s: the civ key is **`civilization_id`**, not `race_id`; and **`matchhistorymember[]` is a sibling array on the match**, not an object nested inside a report result. Also, **civ id `0` is a valid civilization** — join with nullish (`??`), never truthiness (`||`).
+
+Map `civilization_id` → civ name and `mapname` → readable map via the id tables in [06 · IDs reference](06-ids-reference.md).
 
 ### 3. Poll leaderboards (per ladder, paged)
 

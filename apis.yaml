@@ -375,10 +375,11 @@ apis:
     repo_url: "https://gist.github.com/simonsan/a3ee0d14531c09184e093ac4675bac38"
     rate_limit: "n/a"
     notes: >-
-      Static id-mapping data: civs_aoe2.json / maps_aoe2.json. Use to translate numeric
-      race_id (civ) and internal mapname strings from the backend into human-readable
-      names. Always cross-check against getAvailableLeaderboards, since World's Edge adds
-      civs and ids over time.
+      Static id-mapping data: civs_aoe2.json / maps_aoe2.json. Use to translate the numeric
+      civilization_id (the civ field is `civilization_id`, NOT `race_id`) and internal
+      mapname strings from the backend into human-readable names. Note civ id 0 is a valid
+      civilization. Always cross-check against getAvailableLeaderboards, since World's Edge
+      adds civs and ids over time.
 
 # Rating-ladder ids (leaderboard_id). Community-stable, but ALWAYS verify against
 # getAvailableLeaderboards since World's Edge adds ids over time. NOTE: leaderboard_id

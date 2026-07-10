@@ -166,9 +166,13 @@ curl 'https://aoe-api.worldsedgelink.com/community/leaderboard/getRecentMatchHis
         {
           "profile_id": 6174996,
           "resulttype": 1,               // 1 = win, 0 = loss
-          "race_id": 12,                 // civ id
-          "matchhistorymember": { "oldrating": 1723, "newrating": 1735, "streak": 3 }
+          "teamid": 0,
+          "civilization_id": 12          // civ id — NOT `race_id`. 0 is a valid civ!
         }
+      ],
+      // NOTE: a SIBLING array, not nested above. Join it on profile_id.
+      "matchhistorymember": [
+        { "profile_id": 6174996, "oldrating": 1723, "newrating": 1735, "streak": 3 }
       ]
     }
   ],

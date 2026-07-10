@@ -220,28 +220,35 @@ Top level — three keys:
 | `options`, `slotinfo` | Encoded match settings / slot layout blobs. |
 | `observertotal` | Number of observers. |
 | `matchhistoryreportresults[]` | Per-player result rows (see below). |
+| `matchhistorymember[]` | Per-player rating/streak rows — **a sibling array, not nested** (see below). |
+
+> ⚠️ **Two parallel per-player arrays.** `matchhistoryreportresults[]` and `matchhistorymember[]` are **both direct children of the match**, each with one row per player. Join them on `profile_id`. `matchhistorymember` is *not* nested inside a report result — a common (and easy) mistake.
 
 ### `matchHistoryStats[].matchhistoryreportresults[]` — one row per player
 
 | Field | Meaning |
 |---|---|
 | `profile_id` | The player this row belongs to (join to `profiles[]`). |
-| `resulttype` | **`1` = win, `0` = loss.** |
+| `resulttype` | **`1` = win, `0` = loss.** Verified: `resulttype === 1` ⟺ `newrating > oldrating`. |
 | `teamid` | Team grouping within the match. |
-| `race_id` | **Civilization id** (map to name via civ id maps — see [IDs reference](06-ids-reference.md)). |
+| `civilization_id` | **Civilization id** (map to name via civ id maps — see [IDs reference](06-ids-reference.md)). **`0` is a valid civ** — never treat it as falsy. |
 | `xpgained` | XP earned this match. |
 | `counters` | JSON blob of in-match counters/stats. |
-| `matchhistorymember` | Nested rating/streak object (see below). |
+| `matchhistory_id`, `matchstartdate` | Internal match id / start date. |
 
-### `...matchhistoryreportresults[].matchhistorymember` — rating & streak
+### `matchHistoryStats[].matchhistorymember[]` — rating & streak (sibling array)
+
+Join to the row above on `profile_id`.
 
 | Field | Meaning |
 |---|---|
+| `profile_id` | Join key. |
 | `statgroup_id` | The stat group (individual or team) this rating belongs to. |
-| `race_id` | Civilization id (echoed here). |
+| `civilization_id` | Civilization id (echoed here). |
+| `teamid` | Team grouping. |
 | `wins`, `losses` | Cumulative on that ladder at match time. |
-| `streak` | Current win/loss streak. |
-| `outcome` | Match outcome for this member. |
+| `streak` | Current streak. **Negative values are legitimate** (a losing streak). |
+| `outcome` | Match outcome for this member (mirrors `resulttype`). |
 | `oldrating`, `newrating` | Rating before/after. **Rating change = `newrating − oldrating`.** |
 
 ### `profiles[]` — one per referenced player
@@ -256,7 +263,15 @@ Top level — three keys:
 | `leaderboardregion_id` | Region. |
 | `country` | Country code. |
 
-> **Note on field-name confidence.** The top-level shape (`result` / `matchHistoryStats` / `profiles`), the `/steam/<id64>` `name` convention, the epoch-seconds time fields, and completed-only semantics are verified against live `age2` payloads. The exact nested key names inside `matchhistoryreportresults` / `matchhistorymember` (`resulttype`, `race_id`, `oldrating`, `newrating`, …) are mapped from the structurally-identical CoH sibling schema; to be 100% certain of a nested key on today's payload, hit the [example URLs below](#10-copy-pasteable-example-requests) and inspect the JSON — it is open and needs no key.
+> **Field-name confidence: VERIFIED against a live `age2` payload on 2026-07-10.**
+> An earlier revision of this page mapped these keys from the structurally-similar Company of Heroes schema and got two of them **wrong**. Corrected:
+>
+> | Wrong (CoH-derived) | Correct (`age2`, verified) |
+> |---|---|
+> | `race_id` | **`civilization_id`** |
+> | `matchhistorymember` nested inside a report result | **`matchhistorymember[]` is a sibling array on the match**, joined on `profile_id` |
+>
+> If you built against the old names, your civ and rating fields were silently `null`. Re-verify anything you depend on by hitting the [example URLs below](#10-copy-pasteable-example-requests) — the API is open and needs no key.
 
 ---
 
@@ -326,11 +341,11 @@ Ready-made scripts for these live in [`examples/`](../examples/README.md): [curl
 - No authentication on read endpoints; plain unauthenticated GET.
 - One-identifier-per-request rule; `profile_names` uses `/steam/<id64>`; `aliases` are exact/case-sensitive.
 - `getRecentMatchHistory` returns `{ result, matchHistoryStats[], profiles[] }`; **only completed matches** appear; `startgametime`/`completiontime` are Unix epoch seconds; `mapname` is an internal string like `"Kawasan.rms"`; `description` values like `"AUTOMATCH"`.
-- No live/current-match/spectate endpoint exists on this API.
+- No live/current-match/spectate endpoint exists on this API. Re-confirmed 2026-07-10: across 5,783 match rows from the top 60 ladder players, **zero** had an open `completiontime`, every `resulttype` was a decided win/loss, and no sampled match had a non-positive duration — so records only exist *after* a game ends. Separately, **0 of the top 200** ladder players appeared in `findAdvertisements` (it carries custom lobbies only, `matchtype_id 0`).
 - ~50 req/s ceiling documented by LibreMatch.
+- **Per-player field names, verified on a live payload 2026-07-10:** the civ key is `civilization_id` (**not** `race_id`); `matchhistorymember[]` is a **sibling array** on the match, joined on `profile_id` (**not** nested in `matchhistoryreportresults`); `resulttype === 1` ⟺ `newrating > oldrating`; `civilization_id` of `0` is a real civ; `streak` may be negative.
 
 **Inferred (structurally mapped from the identical Relic sibling-title schema; not field-for-field re-verified on a live `age2` payload):**
-- Exact nested key names inside `matchhistoryreportresults` / `matchhistorymember` (`resulttype`, `race_id`, `oldrating`, `newrating`, `statgroup_id`, `outcome`, …).
 - `sortBy` semantics (`1`=ELO / `0`=wins) and the `count` ~200 hard cap.
 - The exact 429 behavior under load.
 
